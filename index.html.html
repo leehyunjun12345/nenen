@@ -1,0 +1,297 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  #game { padding: 1.5rem 1rem; max-width: 600px; margin: 0 auto; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .title-area { text-align: center; margin-bottom: 2rem; }
+  .game-title { font-size: 28px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 0.5rem; }
+  .game-sub { font-size: 15px; color: var(--color-text-secondary); }
+
+  .start-btn {
+    display: block; width: 100%; padding: 14px;
+    background: #7F77DD; color: #EEEDFE;
+    border: none; border-radius: var(--border-radius-lg);
+    font-size: 18px; font-weight: 500; cursor: pointer;
+    margin-top: 2rem; transition: opacity 0.15s;
+  }
+  .start-btn:hover { opacity: 0.85; }
+
+  .progress-bar-bg { background: var(--color-background-secondary); border-radius: 99px; height: 8px; margin-bottom: 1.5rem; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: #7F77DD; border-radius: 99px; transition: width 0.4s; }
+
+  .q-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .q-count { font-size: 13px; color: var(--color-text-secondary); }
+  .score-display { font-size: 13px; color: var(--color-text-secondary); }
+
+  .animal-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 2rem 1.5rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .animal-emoji { font-size: 64px; margin-bottom: 1rem; display: block; }
+  .question-text { font-size: 17px; color: var(--color-text-primary); line-height: 1.6; }
+
+  .ox-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+  .ox-btn {
+    padding: 18px;
+    border-radius: var(--border-radius-lg);
+    border: 2px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    font-size: 32px;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+    color: var(--color-text-primary);
+  }
+  .ox-btn:hover { background: var(--color-background-secondary); transform: scale(1.03); }
+  .ox-btn.correct { background: #EAF3DE; border-color: #639922; }
+  .ox-btn.wrong { background: #FCEBEB; border-color: #A32D2D; }
+  .ox-btn.disabled { pointer-events: none; opacity: 0.5; }
+  .ox-btn.disabled.correct { opacity: 1; }
+
+  .feedback-box {
+    border-radius: var(--border-radius-md);
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+    display: none;
+  }
+  .feedback-box.correct { background: #EAF3DE; color: #3B6D11; border: 0.5px solid #97C459; }
+  .feedback-box.wrong { background: #FCEBEB; color: #A32D2D; border: 0.5px solid #F09595; }
+
+  .next-btn {
+    display: none; width: 100%; padding: 12px;
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-lg);
+    font-size: 15px; color: var(--color-text-primary);
+    cursor: pointer; font-weight: 500;
+  }
+  .next-btn:hover { background: var(--color-background-tertiary); }
+
+  .result-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 2rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .result-emoji { font-size: 72px; display: block; margin-bottom: 1rem; }
+  .result-title { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 0.5rem; }
+  .result-score { font-size: 42px; font-weight: 500; color: #534AB7; margin: 1rem 0; }
+  .result-msg { font-size: 15px; color: var(--color-text-secondary); line-height: 1.6; }
+
+  .retry-btn {
+    display: block; width: 100%; padding: 13px;
+    background: #7F77DD; color: #EEEDFE;
+    border: none; border-radius: var(--border-radius-lg);
+    font-size: 16px; font-weight: 500; cursor: pointer;
+    margin-bottom: 10px; transition: opacity 0.15s;
+  }
+  .retry-btn:hover { opacity: 0.85; }
+
+  .share-btn {
+    display: block; width: 100%; padding: 13px;
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-lg);
+    font-size: 16px; color: var(--color-text-primary);
+    cursor: pointer; font-weight: 500;
+  }
+  .share-btn:hover { background: var(--color-background-tertiary); }
+</style>
+
+<div id="game">
+  <div id="start-screen" class="screen active">
+    <div class="title-area">
+      <div style="font-size:56px; margin-bottom:0.75rem;">🐾</div>
+      <div class="game-title">동물 OX 퀴즈</div>
+      <div class="game-sub">동물에 관한 재미있는 상식 퀴즈!<br>10문제 중 몇 개나 맞힐 수 있을까요?</div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:1.5rem;">
+      <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center;">
+        <div style="font-size:22px;">📝</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px;">10문제</div>
+      </div>
+      <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center;">
+        <div style="font-size:22px;">⭕❌</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px;">O/X 선택</div>
+      </div>
+      <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center;">
+        <div style="font-size:22px;">🏆</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px;">점수 확인</div>
+      </div>
+    </div>
+    <button class="start-btn" onclick="startGame()">게임 시작하기 🐾</button>
+  </div>
+
+  <div id="quiz-screen" class="screen">
+    <div class="q-meta">
+      <span class="q-count" id="q-count">1 / 10</span>
+      <span class="score-display" id="score-display">점수: 0</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progress-bar" style="width:10%"></div>
+    </div>
+    <div class="animal-card">
+      <span class="animal-emoji" id="animal-emoji">🐘</span>
+      <div class="question-text" id="question-text">...</div>
+    </div>
+    <div class="ox-buttons">
+      <button class="ox-btn" id="btn-o" onclick="answer(true)">⭕</button>
+      <button class="ox-btn" id="btn-x" onclick="answer(false)">❌</button>
+    </div>
+    <div class="feedback-box" id="feedback-box"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">다음 문제 →</button>
+  </div>
+
+  <div id="result-screen" class="screen">
+    <div class="result-card">
+      <span class="result-emoji" id="result-emoji">🏆</span>
+      <div class="result-title" id="result-title">결과</div>
+      <div class="result-score" id="result-score">0 / 10</div>
+      <div class="result-msg" id="result-msg">수고하셨습니다!</div>
+    </div>
+    <button class="retry-btn" onclick="startGame()">다시 도전하기 🔄</button>
+    <button class="share-btn" onclick="shareResult()">결과 공유하기 ↗</button>
+  </div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  { emoji: "🦁", q: "사자는 고양이과 동물이다.", answer: true, explain: "맞아요! 사자(Panthera leo)는 고양이과에 속하는 동물로, 호랑이와 같은 친척이에요." },
+  { emoji: "🐘", q: "코끼리는 물을 마실 때 코를 직접 입에 갖다 대고 마신다.", answer: false, explain: "틀렸어요! 코끼리는 코로 물을 빨아들인 뒤 입속에 넣어서 마셔요. 코가 마치 빨대 역할을 하는 셈이에요." },
+  { emoji: "🦒", q: "기린의 목뼈 수는 사람과 동일하게 7개이다.", answer: true, explain: "맞아요! 기린의 목이 아무리 길어도 목뼈 수는 사람과 같은 7개예요. 다만 뼈 하나의 길이가 훨씬 길답니다." },
+  { emoji: "🐬", q: "돌고래는 물고기(어류)이다.", answer: false, explain: "틀렸어요! 돌고래는 포유류예요. 폐로 호흡하고 새끼를 낳아 젖을 먹여 키운답니다." },
+  { emoji: "🦔", q: "고슴도치의 가시는 속이 비어 있다.", answer: true, explain: "맞아요! 고슴도치의 가시(케라틴)는 속이 비어 있어 가벼우면서도 단단해요. 덕분에 굴러도 몸을 보호할 수 있어요." },
+  { emoji: "🐼", q: "판다는 곰과(科) 동물이다.", answer: true, explain: "맞아요! 자이언트 판다는 곰과에 속해요. 귀엽지만 엄연한 곰이랍니다!" },
+  { emoji: "🦅", q: "독수리는 시력이 사람의 약 8배에 달한다.", answer: true, explain: "맞아요! 독수리의 시력은 사람의 4~8배로, 2~3km 거리에서도 작은 먹이를 발견할 수 있어요." },
+  { emoji: "🐙", q: "문어의 심장은 1개이다.", answer: false, explain: "틀렸어요! 문어에게는 심장이 무려 3개 있어요. 1개의 전신 심장과 2개의 아가미 심장이 있답니다." },
+  { emoji: "🐠", q: "금붕어의 기억력은 3초밖에 안 된다.", answer: false, explain: "틀렸어요! 금붕어는 수개월에서 최대 1년까지 기억할 수 있다는 연구 결과가 있어요. 3초는 근거 없는 속설이에요." },
+  { emoji: "🦋", q: "나비는 발에 있는 감각기관으로 맛을 느낀다.", answer: true, explain: "맞아요! 나비는 발 끝에 화학 수용체가 있어 꽃에 앉는 순간 맛을 느낄 수 있어요. 신기하죠?" },
+  { emoji: "🐺", q: "늑대는 달을 보고 울부짖는다.", answer: false, explain: "틀렸어요! 늑대가 달을 향해 우는 것처럼 보이는 건 고개를 들어야 소리가 멀리 퍼지기 때문이에요. 달과는 관련이 없어요." },
+  { emoji: "🦜", q: "앵무새는 사람의 말을 이해하고 따라할 수 있다.", answer: true, explain: "맞아요! 일부 앵무새 종은 단순 모방을 넘어 맥락에 맞는 언어 사용이 가능하다는 연구가 있어요." },
+  { emoji: "🐓", q: "닭은 날 수 없다.", answer: false, explain: "틀렸어요! 닭도 짧은 거리는 날 수 있어요. 야생 닭은 나무 위로 날아오르기도 한답니다. 다만 오래, 멀리는 못 날아요." },
+  { emoji: "🦩", q: "플라밍고는 원래 흰색이고 먹는 음식 때문에 분홍색이 된다.", answer: true, explain: "맞아요! 플라밍고가 먹는 새우와 조류에 들어있는 카로테노이드 색소 때문에 깃털이 분홍색으로 변해요." },
+];
+
+let questions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  questions = shuffle(ALL_QUESTIONS).slice(0, 10);
+  current = 0;
+  score = 0;
+  showScreen('quiz-screen');
+  renderQuestion();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+  document.getElementById('q-count').textContent = (current + 1) + ' / 10';
+  document.getElementById('score-display').textContent = '점수: ' + score;
+  document.getElementById('progress-bar').style.width = ((current + 1) / 10 * 100) + '%';
+  document.getElementById('animal-emoji').textContent = q.emoji;
+  document.getElementById('question-text').textContent = q.q;
+
+  const fb = document.getElementById('feedback-box');
+  fb.style.display = 'none';
+  fb.className = 'feedback-box';
+
+  const btnO = document.getElementById('btn-o');
+  const btnX = document.getElementById('btn-x');
+  btnO.className = 'ox-btn';
+  btnX.className = 'ox-btn';
+
+  document.getElementById('next-btn').style.display = 'none';
+}
+
+function answer(userAnswer) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[current];
+  const isCorrect = (userAnswer === q.answer);
+  if (isCorrect) score++;
+
+  const btnO = document.getElementById('btn-o');
+  const btnX = document.getElementById('btn-x');
+
+  if (q.answer === true) {
+    btnO.className = 'ox-btn correct';
+    btnX.className = 'ox-btn disabled';
+  } else {
+    btnX.className = 'ox-btn correct';
+    btnO.className = 'ox-btn disabled';
+  }
+
+  if (!isCorrect) {
+    if (userAnswer === true) btnO.className = 'ox-btn wrong';
+    else btnX.className = 'ox-btn wrong';
+  }
+
+  const fb = document.getElementById('feedback-box');
+  fb.textContent = (isCorrect ? '⭕ 정답! ' : '❌ 오답! ') + q.explain;
+  fb.className = 'feedback-box ' + (isCorrect ? 'correct' : 'wrong');
+  fb.style.display = 'block';
+
+  document.getElementById('score-display').textContent = '점수: ' + score;
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.style.display = 'block';
+  nextBtn.textContent = current < 9 ? '다음 문제 →' : '결과 보기 🏆';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= 10) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  showScreen('result-screen');
+  const pct = score / 10;
+  let emoji, title, msg;
+  if (score === 10)      { emoji = '🏆'; title = '완벽해요!';    msg = '10문제 모두 정답! 당신은 진정한 동물 박사예요!'; }
+  else if (score >= 8)   { emoji = '🥇'; title = '대단해요!';    msg = score + '문제 정답! 동물에 대해 아주 잘 알고 있네요!'; }
+  else if (score >= 6)   { emoji = '🦊'; title = '잘했어요!';    msg = score + '문제 정답! 조금만 더 공부하면 동물 박사!'; }
+  else if (score >= 4)   { emoji = '🐣'; title = '분발해요!';    msg = score + '문제 정답! 동물 상식을 더 쌓아봐요!'; }
+  else                   { emoji = '🐾'; title = '도전 계속!';   msg = score + '문제 정답! 다시 도전해서 기록을 높여봐요!'; }
+
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-score').textContent = score + ' / 10';
+  document.getElementById('result-msg').textContent = msg;
+}
+
+function shareResult() {
+  sendPrompt('동물 OX 퀴즈에서 10문제 중 ' + score + '개 맞혔어! 이 점수 어때?');
+}
+</script>
